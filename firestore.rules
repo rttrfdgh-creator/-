@@ -1,0 +1,173 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'rttrfdgh@gmail.com';
+    }
+
+    function isValidOwnerId(uid) {
+      return uid is string && uid.size() >= 1 && uid.size() <= 128 && uid.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMockList(listVal) {
+      return listVal is list
+        && listVal.size() <= 20
+        && (listVal.size() == 0 || listVal[0] is map);
+    }
+
+    // --- Entity Validation Blueprints (synchronized with firebase-blueprint.json) ---
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'school', 'grade', 'cls', 'visits',
+          'ans', 'pr', 'po', 'kn', 'er', 'mk', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'school', 'grade', 'cls', 'visits',
+          'ans', 'pr', 'po', 'kn', 'er', 'mk', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidOwnerId(data.ownerId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.school is string && data.school.size() >= 2 && data.school.size() <= 160
+        && data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 40
+        && data.cls is string && data.cls.size() >= 1 && data.cls.size() <= 24
+        && data.visits is int && data.visits >= 1 && data.visits <= 100000
+        && data.ans is map && data.ans.size() <= 1000
+        && data.pr is map && data.pr.size() <= 200
+        && data.po is map && data.po.size() <= 200
+        && data.kn is map && data.kn.size() <= 300
+        && data.er is map && data.er.size() <= 1000
+        && isValidMockList(data.mk)
+        && data.notes is map && data.notes.size() <= 20
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'ownerId', 'isPublic', 'name', 'school', 'grade', 'cls', 'visits',
+          'answeredCount', 'correctCount', 'masteryPct', 'completionPct', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'isPublic', 'name', 'school', 'grade', 'cls', 'visits',
+          'answeredCount', 'correctCount', 'masteryPct', 'completionPct', 'createdAt', 'updatedAt'
+        ])
+        && isValidOwnerId(data.ownerId)
+        && data.isPublic is bool
+        && data.isPublic == true
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.school is string && data.school.size() >= 2 && data.school.size() <= 160
+        && data.grade is string && data.grade.size() >= 1 && data.grade.size() <= 40
+        && data.cls is string && data.cls.size() >= 1 && data.cls.size() <= 24
+        && data.visits is int && data.visits >= 1 && data.visits <= 100000
+        && data.answeredCount is int && data.answeredCount >= 0 && data.answeredCount <= 2000
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 2000
+        && data.masteryPct is number && data.masteryPct >= 0 && data.masteryPct <= 100
+        && data.completionPct is number && data.completionPct >= 0 && data.completionPct <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /students/{studentId} (private full progress) ---
+    match /students/{studentId} {
+      allow get: if isSignedIn()
+        && isValidId(studentId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn()
+        && (resource.data.ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerified()
+        && isValidId(studentId)
+        && isValidStudent(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(studentId)
+        && isValidStudent(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'school', 'grade', 'cls', 'visits',
+              'ans', 'pr', 'po', 'kn', 'er', 'mk', 'notes', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerified()
+        && isValidId(studentId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // --- Collection: /leaderboard/{studentId} (non-PII honor board & school ranking) ---
+    match /leaderboard/{studentId} {
+      allow get: if isSignedIn()
+        && isValidId(studentId)
+        && (existing().isPublic == true || existing().ownerId == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn()
+        && resource.data.isPublic == true;
+
+      allow create: if isVerified()
+        && isValidId(studentId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/students/$(studentId));
+
+      allow update: if isVerified()
+        && isValidId(studentId)
+        && isValidLeaderboardEntry(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'school', 'grade', 'cls', 'visits',
+              'answeredCount', 'correctCount', 'masteryPct', 'completionPct', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerified()
+        && isValidId(studentId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+  }
+}

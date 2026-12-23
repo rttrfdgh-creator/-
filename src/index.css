@@ -1,0 +1,239 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #fbf3f7;
+  --surface: #ffffff;
+  --surface-alt: #f5e2ec;
+  --ink: #240c20;
+  --muted: #5b3852;
+  --border: #dfbfd0;
+  --primary: #4a1942;
+  --primary-soft: #6b2a5e;
+  --primary-ink: #ffffff;
+  --accent: #9c3862;
+  --accent-soft: #d4789b;
+  --accent-blush: #f2b8cc;
+  --success: #247558;
+  --danger: #a83c3a;
+  --sidebar-bg: #4a1942;
+  --sidebar-bg-end: #34102f;
+}
+
+.dark {
+  --bg: #1d091a;
+  --surface: #2c1028;
+  --surface-alt: #3c1837;
+  --ink: #fdf2f6;
+  --muted: #e0bed0;
+  --border: #69305e;
+  --primary: #f5c2d4;
+  --primary-soft: #d4789b;
+  --primary-ink: #240c20;
+  --accent: #f5c2d4;
+  --accent-soft: #d4789b;
+  --accent-blush: #f5c2d4;
+  --success: #5ed0a4;
+  --danger: #ee8987;
+  --sidebar-bg: #240b20;
+  --sidebar-bg-end: #180615;
+}
+
+@layer base {
+  html {
+    font-family: "Tajawal", "Cairo", system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    background-color: var(--bg);
+    color: var(--ink);
+    direction: rtl;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg);
+    color: var(--ink);
+    line-height: 1.75;
+    font-weight: 500;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: "Cairo", "Tajawal", system-ui, sans-serif;
+    letter-spacing: 0;
+    line-height: 1.45;
+  }
+
+  p,
+  li,
+  th,
+  td,
+  label {
+    line-height: 1.7;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+    line-height: 1.5;
+  }
+}
+
+.font-calligraphy {
+  font-family: "Cairo", "Tajawal", system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3D Flashcard Flip */
+.flip-scene {
+  perspective: 1000px;
+}
+
+.flip-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.flip-scene.flipped .flip-inner {
+  transform: rotateY(180deg);
+}
+
+.flip-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.flip-back {
+  transform: rotateY(180deg);
+}
+
+/* Subtle view entrance */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-enter {
+  animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Gentle confetti */
+@keyframes confettiFall {
+  0% {
+    transform: translateY(-20px) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(105vh) rotate(560deg);
+    opacity: 0;
+  }
+}
+
+.confetti-piece {
+  position: fixed;
+  top: -20px;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 80;
+  animation: confettiFall 2.2s linear forwards;
+}
+
+/* Hologram periodic viewport tint */
+.holo-viewport {
+  background: radial-gradient(circle at 50% 60%, #0b3a4a 0%, #020810 100%);
+  box-shadow: inset 0 0 28px rgba(77, 243, 255, 0.22);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-enter,
+  .confetti-piece {
+    animation: none;
+  }
+  .flip-inner {
+    transition: none;
+  }
+}
+
+/* Clean Print Styles */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #2d1228 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-surface {
+    box-shadow: none !important;
+    border-color: #d4789b !important;
+    background: #ffffff !important;
+    color: #2d1228 !important;
+  }
+}
+
+/* Compact Periodic Table Grid */
+.pt-grid {
+  display: grid;
+  grid-template-columns: repeat(18, minmax(22px, 1fr));
+  gap: 3px;
+  direction: ltr;
+}
+
+.pt-cell {
+  aspect-ratio: 1 / 1.05;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 10px;
+  line-height: 1.05;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pt-cell:hover {
+  transform: scale(1.16);
+  z-index: 10;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.pt-cell.active {
+  outline: 2px solid var(--ink);
+  transform: scale(1.14);
+  z-index: 12;
+}

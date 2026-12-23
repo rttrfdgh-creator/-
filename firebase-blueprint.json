@@ -1,0 +1,202 @@
+{
+  "entities": {
+    "Student": {
+      "title": "Student",
+      "description": "Full progress record for a student, owned by the authenticated user and viewable by the owner or admin.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user who owns this student profile."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Student full display name."
+        },
+        "school": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Student school name used for school activity rankings and thank-you certificates."
+        },
+        "grade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Grade level."
+        },
+        "cls": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Class section."
+        },
+        "visits": {
+          "type": "number",
+          "description": "Total login/visit count for the student."
+        },
+        "ans": {
+          "type": "object",
+          "description": "Map of questionId string to chosen option index."
+        },
+        "pr": {
+          "type": "object",
+          "description": "Map of skill index to pre-test percentage."
+        },
+        "po": {
+          "type": "object",
+          "description": "Map of skill index to post-test percentage."
+        },
+        "kn": {
+          "type": "object",
+          "description": "Map of flashcard ID to status ('known' or 'review')."
+        },
+        "er": {
+          "type": "object",
+          "description": "Map of questionId string to wrong attempt count."
+        },
+        "mk": {
+          "type": "array",
+          "description": "Bounded list (max 20) of mock exam attempt records."
+        },
+        "notes": {
+          "type": "object",
+          "description": "Map of subjectId to student reflection note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student record was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "school",
+        "grade",
+        "cls",
+        "visits",
+        "ans",
+        "pr",
+        "po",
+        "kn",
+        "er",
+        "mk",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII summary record used for Honor Board, school rankings, and thank-you certificates.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Explicit visibility flag required for public honor board queries."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120,
+          "description": "Student display name."
+        },
+        "school": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160,
+          "description": "Student school name."
+        },
+        "grade": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Grade level."
+        },
+        "cls": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Class section."
+        },
+        "visits": {
+          "type": "number",
+          "description": "Total login/visit count."
+        },
+        "answeredCount": {
+          "type": "number",
+          "description": "Total answered questions."
+        },
+        "correctCount": {
+          "type": "number",
+          "description": "Total correct answers."
+        },
+        "masteryPct": {
+          "type": "number",
+          "description": "Overall mastery percentage (0-100)."
+        },
+        "completionPct": {
+          "type": "number",
+          "description": "Overall completion percentage (0-100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "isPublic",
+        "name",
+        "school",
+        "grade",
+        "cls",
+        "visits",
+        "answeredCount",
+        "correctCount",
+        "masteryPct",
+        "completionPct",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/students/{studentId}": {
+      "schema": {
+        "$ref": "#/entities/Student"
+      },
+      "description": "Private full student progress documents owned by the signed-in user or accessible to the admin."
+    },
+    "/leaderboard/{studentId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "Non-PII honor board and school ranking summary documents synced atomically with /students/{studentId}."
+    }
+  }
+}
